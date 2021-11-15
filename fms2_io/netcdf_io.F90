@@ -856,7 +856,7 @@ end subroutine register_compressed_dimension
 
 
 !> @brief Add a variable to a file.
-subroutine netcdf_add_variable(fileobj, variable_name, variable_type, dimensions)
+subroutine netcdf_add_variable(fileobj, variable_name, variable_type, dimensions, do_compress)
 
   class(FmsNetcdfFile_t), intent(in) :: fileobj !< File object.
   character(len=*), intent(in) :: variable_name !< Variable name.
@@ -864,6 +864,7 @@ subroutine netcdf_add_variable(fileobj, variable_name, variable_type, dimensions
                                                 !! values are: "char", "int", "int64",
                                                 !! "float", or "double".
   character(len=*), dimension(:), intent(in), optional :: dimensions !< Dimension names.
+  logical, optional, intent(in) :: do_compress
 
   integer :: err
   integer, dimension(:), allocatable :: dimids
@@ -874,6 +875,9 @@ subroutine netcdf_add_variable(fileobj, variable_name, variable_type, dimensions
   logical :: compression
 
   compression = .true.
+  if (present(do_compress)) then
+    compression = do_compress
+  end if
 
   append_error_msg = "netcdf_add_variable: file:"//trim(fileobj%path)//"variable:"//trim(variable_name)
 
@@ -1987,7 +1991,7 @@ end subroutine netcdf_file_close_wrap
 
 
 !> @brief Wrapper to distinguish interfaces.
-subroutine netcdf_add_variable_wrap(fileobj, variable_name, variable_type, dimensions)
+subroutine netcdf_add_variable_wrap(fileobj, variable_name, variable_type, dimensions, do_compress)
 
   type(FmsNetcdfFile_t), intent(in) :: fileobj !< File object.
   character(len=*), intent(in) :: variable_name !< Variable name.
@@ -1995,8 +1999,9 @@ subroutine netcdf_add_variable_wrap(fileobj, variable_name, variable_type, dimen
                                                 !! values are: "int", "int64",
                                                 !! "float", or "double".
   character(len=*), dimension(:), intent(in), optional :: dimensions !< Dimension names.
+  logical, optional, intent(in) :: do_compress
 
-  call netcdf_add_variable(fileobj, variable_name, variable_type, dimensions)
+  call netcdf_add_variable(fileobj, variable_name, variable_type, dimensions, do_compress)
 end subroutine netcdf_add_variable_wrap
 
 !> @brief Wrapper to distinguish interfaces.
