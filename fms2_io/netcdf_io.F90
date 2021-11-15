@@ -55,6 +55,8 @@ integer, private :: fms2_ncchksz = -1 !< Chunksize (bytes) used in nc_open and n
 integer, private :: fms2_nc_format_param = -1 !< Netcdf format type param used in nc_create
 character (len = 10), private :: fms2_nc_format !< Netcdf format type used in netcdf_file_open
 integer, private :: fms2_header_buffer_val = -1  !< value used in NF__ENDDEF
+logical, private :: fms2_shuffle = .false.
+integer, private :: fms2_deflate = -1
 
 !> @}
 
@@ -331,13 +333,17 @@ end interface is_valid
 contains
 
 !> @brief Accepts the namelist fms2_io_nml variables relevant to netcdf_io_mod
-subroutine netcdf_io_init (chksz, header_buffer_val, netcdf_default_format)
+subroutine netcdf_io_init (chksz, header_buffer_val, netcdf_default_format, shuffle, deflate)
 integer, intent(in) :: chksz
 character (len = 10), intent(in) :: netcdf_default_format
 integer, intent(in) :: header_buffer_val
+logical, intent(in) :: shuffle
+integer, intent(in) :: deflate
 
  fms2_ncchksz = chksz
  fms2_header_buffer_val = header_buffer_val
+ fms2_shuffle = shuffle
+ fms2_deflate = deflate
  if (string_compare(netcdf_default_format, "64bit", .true.)) then
      fms2_nc_format_param = nf90_64bit_offset
      call string_copy(fms2_nc_format, "64bit")
@@ -865,6 +871,9 @@ subroutine netcdf_add_variable(fileobj, variable_name, variable_type, dimensions
   integer :: varid
   integer :: i
   character(len=200) :: append_error_msg !< Msg to be appended to FATAL error message
+  logical :: compression
+
+  compression = .true.
 
   append_error_msg = "netcdf_add_variable: file:"//trim(fileobj%path)//"variable:"//trim(variable_name)
 
@@ -894,7 +903,12 @@ subroutine netcdf_add_variable(fileobj, variable_name, variable_type, dimensions
       do i = 1, size(dimids)
         dimids(i) = get_dimension_id(fileobj%ncid, trim(dimensions(i)),msg=append_error_msg)
       enddo
-      err = nf90_def_var(fileobj%ncid, trim(variable_name), vtype, dimids, varid)
+      if (compression) then
+        err = nf90_def_var(fileobj%ncid, trim(variable_name), vtype, dimids, varid, &
+             deflate_level=fms2_deflate, shuffle=fms2_shuffle)
+      else
+        err = nf90_def_var(fileobj%ncid, trim(variable_name), vtype, dimids, varid)
+      end if
       deallocate(dimids)
     else
       err = nf90_def_var(fileobj%ncid, trim(variable_name), vtype, varid)

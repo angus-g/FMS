@@ -355,8 +355,10 @@ character (len = 10) :: netcdf_default_format = "64bit" !< User defined netcdf f
                               !! "nc_format" in the open_file call
 integer :: header_buffer_val = 16384 !< Use defined netCDF header buffer size(in bytes) used in
                                      !! NF__ENDDEF
+logical :: shuffle = .false. ! shuffle level
+integer :: deflate = 0 ! deflate level
 namelist / fms2_io_nml / &
-                      ncchksz, netcdf_default_format, header_buffer_val
+                      ncchksz, netcdf_default_format, header_buffer_val, shuffle, deflate
 
 contains
 
@@ -375,7 +377,7 @@ subroutine fms2_io_init ()
   if (ncchksz .le. 0) then
         call mpp_error(FATAL, "ncchksz in fms2_io_nml must be a positive number.")
   endif
-  call netcdf_io_init (ncchksz,header_buffer_val,netcdf_default_format)
+  call netcdf_io_init (ncchksz,header_buffer_val,netcdf_default_format, shuffle, deflate)
   if (header_buffer_val .le. 0) then
         call mpp_error(FATAL, "header_buffer_val in fms2_io_nml must be a positive number.")
   endif
